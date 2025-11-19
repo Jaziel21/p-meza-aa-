@@ -1,0 +1,87 @@
+<div class="sidebar">
+    <div class="p-3">
+        <div class="text-center mb-4">
+            <div class="bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                 style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--verde-oscuro) 0%, var(--verde-medio) 100%);">
+                <i class="fas fa-book-open fa-lg text-white"></i>
+            </div>
+            <h6 class="mb-0 fw-bold">Librería AJMG</h6>
+            <small class="text-muted">
+                {% if user.is_superuser or user.groups.all.0.name == 'Administradores' %}
+                    <span class="badge bg-warning text-dark">Administrador</span>
+                {% else %}
+                    <span class="badge bg-info">Cliente</span>
+                {% endif %}
+            </small>
+        </div>
+        
+        <nav class="nav flex-column">
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" 
+               href="{% url 'dashboard' %}">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            
+            {% if user.is_superuser or user.groups.all.0.name == 'Administradores' %}
+            <!-- OPCIONES SOLO PARA ADMINISTRADORES -->
+            <div class="mt-2">
+                <small class="text-muted px-3">ADMINISTRACIÓN</small>
+            </div>
+            
+            <a class="nav-link {% if 'autor' in request.resolver_match.url_name %}active{% endif %}" 
+               href="{% url 'lista_autores' %}">
+                <i class="fas fa-users me-2"></i>Autores
+            </a>
+            
+            <a class="nav-link {% if 'editorial' in request.resolver_match.url_name %}active{% endif %}" 
+               href="{% url 'lista_editoriales' %}">
+                <i class="fas fa-building me-2"></i>Editoriales
+            </a>
+            
+            <a class="nav-link {% if 'cliente' in request.resolver_match.url_name %}active{% endif %}" 
+               href="{% url 'lista_clientes' %}">
+                <i class="fas fa-address-book me-2"></i>Clientes
+            </a>
+            
+            <a class="nav-link {% if 'libro' in request.resolver_match.url_name and 'venta' not in request.resolver_match.url_name %}active{% endif %}" 
+               href="{% url 'lista_libros' %}">
+                <i class="fas fa-book me-2"></i>Libros
+            </a>
+            
+            <a class="nav-link {% if 'venta' in request.resolver_match.url_name %}active{% endif %}" 
+               href="{% url 'lista_ventas' %}">
+                <i class="fas fa-shopping-cart me-2"></i>Ventas
+            </a>
+            
+            {% else %}
+            <!-- OPCIONES SOLO PARA CLIENTES -->
+            <div class="mt-2">
+                <small class="text-muted px-3">COMPRAS</small>
+            </div>
+            
+            <a class="nav-link" href="{% url 'dashboard' %}#catalogo">
+                <i class="fas fa-book me-2"></i>Catálogo
+            </a>
+            
+            <a class="nav-link" href="#">
+                <i class="fas fa-shopping-cart me-2"></i>Mi Carrito
+                <span class="badge bg-danger ms-1">0</span>
+            </a>
+            
+            <a class="nav-link" href="#">
+                <i class="fas fa-receipt me-2"></i>Mis Compras
+            </a>
+            {% endif %}
+            
+            <hr class="my-3">
+            
+            <!-- OPCIONES GENERALES -->
+            <a class="nav-link" href="{% url 'perfil' %}">
+                <i class="fas fa-user me-2"></i>Mi Perfil
+            </a>
+            
+            <a class="nav-link text-danger" href="{% url 'logout' %}">
+                <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+            </a>
+        </nav>
+    </div>
+</div>

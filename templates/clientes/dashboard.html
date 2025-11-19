@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi Librería - Librería AJMG 1194{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Section Cliente -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 fw-bold mb-3">¡Bienvenido, {{ user.username }}!</h1>
+                    <p class="lead mb-4">Descubre tu próxima lectura favorita en nuestro catálogo.</p>
+                    <div class="d-flex gap-3 flex-wrap">
+                        <a href="#catalogo" class="btn btn-light btn-lg">
+                            <i class="fas fa-book-open me-2"></i>Explorar Catálogo
+                        </a>
+                        <a href="{% url 'mis_compras' %}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-shopping-bag me-2"></i>Mis Compras
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <i class="fas fa-user-circle fa-6x text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Catálogo de Libros -->
+    <div id="catalogo" class="mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-verde-oscuro">
+                <i class="fas fa-book me-2"></i>Catálogo de Libros
+            </h2>
+            <div class="d-flex gap-2">
+                <input type="text" id="searchInput" class="form-control" placeholder="Buscar libros..." style="width: 300px;">
+                <select id="generoFilter" class="form-select" style="width: 200px;">
+                    <option value="">Todos los géneros</option>
+                    <option value="FIC">Ficción</option>
+                    <option value="ROM">Romance</option>
+                    <option value="TER">Terror</option>
+                    <option value="CIE">Ciencia Ficción</option>
+                    <option value="FAN">Fantasía</option>
+                    <option value="HIS">Histórico</option>
+                    <option value="BIO">Biografía</option>
+                    <option value="INF">Infantil</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row" id="librosContainer">
+            {% for libro in libros %}
+            <div class="col-md-6 col-lg-4 col-xl-3 mb-4 libro-item" data-genero="{{ libro.genero }}">
+                <div class="card card-custom h-100">
+                    <div class="card-header card-header-custom text-center">
+                        <h6 class="card-title mb-0 text-truncate">{{ libro.titulo }}</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-book fa-3x text-verde-medio"></i>
+                        </div>
+                        
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>
+                                <strong>Autor:</strong> {{ libro.autor.nombre }} {{ libro.autor.apellido }}
+                            </small>
+                        </p>
+                        
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-building me-1"></i>
+                                <strong>Editorial:</strong> {{ libro.editorial.nombreeditorial }}
+                            </small>
+                        </p>
+                        
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-barcode me-1"></i>
+                                <strong>ISBN:</strong> {{ libro.isbn }}
+                            </small>
+                        </p>
+                        
+                        <div class="mb-2">
+                            <span class="badge badge-custom">{{ libro.get_genero_display }}</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="h5 text-verde-oscuro mb-0">${{ libro.precioventa }}</span>
+                            <span class="badge {% if libro.stock > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if libro.stock > 0 %}
+                                    {{ libro.stock }} disponibles
+                                {% else %}
+                                    Agotado
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer bg-transparent border-top-0">
+                        {% if libro.stock > 0 %}
+                        <button class="btn btn-custom w-100 btn-comprar" 
+                                data-libro-id="{{ libro.libroid }}"
+                                data-libro-titulo="{{ libro.titulo }}"
+                                data-libro-precio="{{ libro.precioventa }}">
+                            <i class="fas fa-cart-plus me-2"></i>Agregar al Carrito
+                        </button>
+                        {% else %}
+                        <button class="btn btn-secondary w-100" disabled>
+                            <i class="fas fa-times me-2"></i>Agotado
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-book fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No hay libros disponibles</h4>
+                <p class="text-muted">Próximamente agregaremos más títulos a nuestro catálogo.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar al carrito -->
+<div class="modal fade" id="carritoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header card-header-custom">
+                <h5 class="modal-title text-white">Agregar al Carrito</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="carritoForm">
+                    {% csrf_token %}
+                    <input type="hidden" id="libroId" name="libro_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Libro:</label>
+                        <p id="libroTitulo" class="fw-bold text-verde-oscuro"></p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Precio:</label>
+                        <p id="libroPrecio" class="fw-bold text-verde-oscuro"></p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="cantidad" class="form-label fw-bold">Cantidad:</label>
+                        <input type="number" class="form-control" id="cantidad" name="cantidad" 
+                               min="1" value="1" max="1" required>
+                        <div class="form-text" id="stockDisponible"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Subtotal:</label>
+                        <p id="subtotal" class="h5 text-verde-oscuro">$0.00</p>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-custom" id="confirmarCompra">
+                    <i class="fas fa-shopping-cart me-2"></i>Agregar al Carrito
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hero-section {
+    background: linear-gradient(135deg, var(--verde-oscuro) 0%, var(--verde-medio) 100%);
+    color: white;
+    padding: 60px 0;
+    border-radius: 15px;
+    margin-bottom: 30px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtro de búsqueda
+    const searchInput = document.getElementById('searchInput');
+    const generoFilter = document.getElementById('generoFilter');
+    const librosContainer = document.getElementById('librosContainer');
+    const libroItems = document.querySelectorAll('.libro-item');
+    
+    function filtrarLibros() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const generoSeleccionado = generoFilter.value;
+        
+        libroItems.forEach(item => {
+            const titulo = item.querySelector('.card-title').textContent.toLowerCase();
+            const genero = item.getAttribute('data-genero');
+            
+            const coincideBusqueda = titulo.includes(searchTerm);
+            const coincideGenero = !generoSeleccionado || genero === generoSeleccionado;
+            
+            if (coincideBusqueda && coincideGenero) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+    
+    searchInput.addEventListener('input', filtrarLibros);
+    generoFilter.addEventListener('change', filtrarLibros);
+    
+    // Modal de carrito
+    const carritoModal = new bootstrap.Modal(document.getElementById('carritoModal'));
+    let libroActual = null;
+    
+    document.querySelectorAll('.btn-comprar').forEach(btn => {
+        btn.addEventListener('click', function() {
+            libroActual = {
+                id: this.getAttribute('data-libro-id'),
+                titulo: this.getAttribute('data-libro-titulo'),
+                precio: parseFloat(this.getAttribute('data-libro-precio'))
+            };
+            
+            document.getElementById('libroId').value = libroActual.id;
+            document.getElementById('libroTitulo').textContent = libroActual.titulo;
+            document.getElementById('libroPrecio').textContent = `$${libroActual.precio}`;
+            
+            // Aquí deberías obtener el stock real del libro
+            const stock = 10; // Esto debería venir de la base de datos
+            document.getElementById('cantidad').max = stock;
+            document.getElementById('stockDisponible').textContent = `${stock} unidades disponibles`;
+            
+            actualizarSubtotal();
+            carritoModal.show();
+        });
+    });
+    
+    document.getElementById('cantidad').addEventListener('input', actualizarSubtotal);
+    
+    function actualizarSubtotal() {
+        const cantidad = parseInt(document.getElementById('cantidad').value) || 0;
+        const subtotal = libroActual ? cantidad * libroActual.precio : 0;
+        document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+    }
+    
+    document.getElementById('confirmarCompra').addEventListener('click', function() {
+        // Aquí iría la lógica para agregar al carrito
+        alert('Funcionalidad de carrito en desarrollo. Libro agregado: ' + libroActual.titulo);
+        carritoModal.hide();
+    });
+});
+</script>
+{% endblock %}
